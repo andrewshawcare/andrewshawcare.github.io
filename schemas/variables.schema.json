@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "frontmatter": {
-      "$ref": "#/$defs/frontmatter"
+      "$ref": "https://andrewshawcare.com/schemas/frontmatter.schema.json"
     },
     "sourceDirectory": {
       "type": "string"
@@ -28,10 +28,5 @@
     "destinationDirectory",
     "filename"
   ],
-  "additionalProperties": false,
-  "$defs": {
-    "frontmatter": {
-      "$ref": "frontmatter.json"
-    }
-  }
+  "additionalProperties": false
 }

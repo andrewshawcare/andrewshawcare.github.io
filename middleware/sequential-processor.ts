@@ -1,4 +1,4 @@
-import { Processor } from "./processor.js";
+import type { Processor } from "./processor.ts";
 
 export class SequentialProcessor<T> implements Processor<T> {
   modules: Processor<T>[];

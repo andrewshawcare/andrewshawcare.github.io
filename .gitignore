@@ -1,4 +1,3 @@
 dist
 reload
 node_modules
-schemas/**/*.json.ts

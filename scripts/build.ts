@@ -1,12 +1,12 @@
 import Path from "node:path";
 
-import { compileStaticAssets } from "./compile-static-assets.js";
-import { compileMarkdocDocuments } from "./compile-markdoc-documents.js";
-import { TransformProcessor } from "../middleware/transform-processor.js";
-import { Tag } from "@markdoc/markdoc";
+import { compileStaticAssets } from "./compile-static-assets.ts";
+import { compileMarkdocDocuments } from "./compile-markdoc-documents.ts";
+import { TransformProcessor } from "../middleware/transform-processor.ts";
+import type { Tag } from "@markdoc/markdoc";
 import isRelativeUrl from "is-relative-url";
-import { FilterProcessor } from "../middleware/filter-processor.js";
-import { SequentialProcessor } from "../middleware/sequential-processor.js";
+import { FilterProcessor } from "../middleware/filter-processor.ts";
+import { SequentialProcessor } from "../middleware/sequential-processor.ts";
 
 const destinationDirectory = Path.resolve("dist");
 const contentDirectory = Path.resolve("content");

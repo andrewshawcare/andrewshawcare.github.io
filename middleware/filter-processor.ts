@@ -1,4 +1,4 @@
-import { Processor } from "./processor.js";
+import type { Processor } from "./processor.ts";
 
 type Predicate<T> = (item: T) => boolean;
 

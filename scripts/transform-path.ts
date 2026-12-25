@@ -1,4 +1,4 @@
-import Path, { FormatInputPathObject } from "node:path";
+import Path, { type FormatInputPathObject } from "node:path";
 
 export const transformPath = ({
   path,

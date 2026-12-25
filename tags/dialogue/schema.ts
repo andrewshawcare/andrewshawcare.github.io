@@ -1,4 +1,4 @@
-import Markdoc, { Schema } from "@markdoc/markdoc";
+import Markdoc, { type Schema } from "@markdoc/markdoc";
 
 const schema: Schema = {
     render: "div",

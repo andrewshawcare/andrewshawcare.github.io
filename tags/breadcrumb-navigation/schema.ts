@@ -1,25 +1,10 @@
 import FileSystem from "node:fs";
 import Path from "node:path";
-import JSYAML from "js-yaml";
-import Markdoc, { Schema } from "@markdoc/markdoc";
-import { validateTypeUsingSchema } from "../../validate-type-using-schema.js";
-import {
-    default as variablesSchema,
-    Schema as Variables,
-} from "../../schemas/variables.json.js";
-import {
-    default as frontmatterSchema,
-    Schema as Frontmatter,
-} from "../../schemas/frontmatter.json.js";
-
-const getVariablesFromConfig = (config: Markdoc.Config) =>
-    validateTypeUsingSchema<Variables>(
-        config.variables,
-        variablesSchema,
-    );
+import Markdoc, { type Schema } from "@markdoc/markdoc";
+import { readFrontmatter, readVariables } from "../../document-data.ts";
 
 const addBreadcrumbs = async (navTag: Markdoc.Tag, config: Markdoc.Config) => {
-    const { sourceDirectory, contentDirectory, filename } = getVariablesFromConfig(config);
+    const { sourceDirectory, contentDirectory, filename } = readVariables(config.variables);
 
     const isDirectory = filename === "index.md";
     const pathname = Path.join(sourceDirectory.replace(contentDirectory, ""), filename);
@@ -46,10 +31,7 @@ const addBreadcrumbs = async (navTag: Markdoc.Tag, config: Markdoc.Config) => {
 
         const articleNode = Markdoc.parse(articleContents);
 
-        const frontmatter = validateTypeUsingSchema<Frontmatter>(
-            JSYAML.load(articleNode.attributes.frontmatter),
-            frontmatterSchema,
-        );
+        const frontmatter = readFrontmatter(articleNode, path);
 
         const href = `${breadcrumbPathParts.map(part => encodeURIComponent(part)).join("/")}/`;
         const anchorTag = new Markdoc.Tag("a", { href }, [frontmatter.title || ""]);

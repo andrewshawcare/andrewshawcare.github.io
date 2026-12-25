@@ -1,34 +1,31 @@
 {
   "type": "module",
   "engines": {
-    "node": "^23.7.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
-    "prebuild": "node --import ./register-hooks.js scripts/prebuild.ts",
-    "build": "node --import ./register-hooks.js scripts/build.ts",
-    "watch-build": "chokidar 'build.ts' 'content' 'static' 'tags' 'templates' 'schemas/template.ejs' 'schemas/**/*.json' --initial --command 'npm run build && touch ./reload/reload.now'",
+    "build": "node scripts/build.ts",
+    "test": "tsc --runExternalCode && node --test test/*.test.ts",
+    "watch-build": "chokidar '*.ts' 'scripts' 'middleware' 'content' 'static' 'tags' 'nodes' 'templates' 'schemas' --initial --command 'npm run build && mkdir -p reload && touch ./reload/reload.now'",
     "serve": "reload --dir dist --watch-dir reload --exts now",
     "develop": "concurrently --kill-others-on-fail 'npm:serve' 'npm:watch-build'"
   },
   "devDependencies": {
     "@markdoc/markdoc": "0.4.0",
     "@mermaid-js/mermaid-cli": "11.4.2",
-    "@types/ejs": "3.1.5",
     "@types/js-yaml": "4.0.9",
     "@types/markdown-it": "14.1.2",
-    "ajv": "8.17.1",
+    "@types/node": "24.10.1",
     "chokidar-cli": "3.0.0",
     "concurrently": "9.1.2",
-    "ejs": "3.1.10",
     "glob": "11.0.1",
     "htmlparser2": "10.0.0",
     "is-relative-url": "4.0.0",
     "js-yaml": "4.1.0",
-    "json-schema-to-ts": "3.1.1",
     "markdown-it": "14.1.0",
     "reload": "3.3.0",
+    "schema-once": "0.6.0",
     "slugify": "1.6.6",
-    "ts-node": "10.9.2",
-    "typescript": "5.7.3"
+    "typescript": "7.1.2"
   }
 }

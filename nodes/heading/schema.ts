@@ -1,4 +1,4 @@
-import Markdoc, { Schema } from "@markdoc/markdoc";
+import Markdoc, { type Schema } from "@markdoc/markdoc";
 import slugify from "slugify";
 
 const schema: Schema = {
@@ -14,7 +14,7 @@ const schema: Schema = {
     const concatenatedChildStrings = children
       .filter((child) => typeof child === "string")
       .join("-");
-    const id = slugify(concatenatedChildStrings, { lower: true });
+    const id = slugify.default(concatenatedChildStrings, { lower: true });
 
     return new Markdoc.Tag(
       `h${attributes["level"]}`,

@@ -1,16 +1,7 @@
-import Markdoc, { RenderableTreeNode, Schema, Tag } from "@markdoc/markdoc";
+import Markdoc, { type RenderableTreeNode, type Schema, type Tag } from "@markdoc/markdoc";
 import FileSystem from "node:fs";
 import Path from "node:path";
-import JSYAML from "js-yaml";
-import { validateTypeUsingSchema } from "../../validate-type-using-schema.js";
-import {
-  default as variablesSchema,
-  Schema as Variables,
-} from "../../schemas/variables.json.js";
-import {
-  default as frontmatterSchema,
-  Schema as Frontmatter,
-} from "../../schemas/frontmatter.json.js";
+import { readFrontmatter, readVariables } from "../../document-data.ts";
 
 type Anchor = {
   href: string;
@@ -42,12 +33,7 @@ const schema: Schema = {
     },
   },
   async transform(node, config) {
-    const variables = validateTypeUsingSchema<Variables>(
-      config.variables,
-      variablesSchema,
-    );
-
-    const { sourceDirectory, filename } = variables;
+    const { sourceDirectory, filename } = readVariables(config.variables);
 
     const attributes = node.transformAttributes(config);
 
@@ -58,16 +44,9 @@ const schema: Schema = {
         const anthologyDirs = getDirectories(sourceDirectory);
         orderedListTag.children = anthologyDirs
           .map((anthologyDir): Anchor => {
-            const articleContents = FileSystem.readFileSync(
-              Path.resolve(sourceDirectory, anthologyDir, "index.md"),
-            ).toString("utf8");
-
-            const articleNode = Markdoc.parse(articleContents);
-
-            const frontmatter = validateTypeUsingSchema<Frontmatter>(
-              JSYAML.load(articleNode.attributes.frontmatter),
-              frontmatterSchema,
-            );
+            const path = Path.resolve(sourceDirectory, anthologyDir, "index.md");
+            const articleNode = Markdoc.parse(FileSystem.readFileSync(path, "utf8"));
+            const frontmatter = readFrontmatter(articleNode, path);
 
             return {
               href: `${anthologyDir}/index.html`,
@@ -93,20 +72,9 @@ const schema: Schema = {
 
         orderedListTag.children = articleFilenames
           .map((articleFilename): Anchor => {
-            const articleContents = FileSystem.readFileSync(
-              Path.resolve(sourceDirectory, articleFilename),
-            ).toString("utf8");
-
-            const articleNode = Markdoc.parse(articleContents);
-
-            const frontmatterJson = JSYAML.load(
-              articleNode.attributes.frontmatter,
-            );
-
-            const frontmatter = validateTypeUsingSchema<Frontmatter>(
-              frontmatterJson,
-              frontmatterSchema,
-            );
+            const path = Path.resolve(sourceDirectory, articleFilename);
+            const articleNode = Markdoc.parse(FileSystem.readFileSync(path, "utf8"));
+            const frontmatter = readFrontmatter(articleNode, path);
 
             return {
               href: articleFilename.replace(/\.md$/, ".html"),

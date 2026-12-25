@@ -1,10 +1,9 @@
 {
+  "extends": "schema-once/preset",
   "compilerOptions": {
-    "module": "Node16",
-    "target": "ES2022",
-    "strict": true
-  },
-  "ts-node": {
-    "transpileOnly": true
+    "types": ["node", "schema-once/mapper"],
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true
   }
 }

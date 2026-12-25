@@ -1,4 +1,4 @@
-import { Processor } from "./processor.js";
+import type { Processor } from "./processor.ts";
 
 type Selector<T, U> = (item: T) => U | void;
 type Transform<U> = (selection: U) => U;

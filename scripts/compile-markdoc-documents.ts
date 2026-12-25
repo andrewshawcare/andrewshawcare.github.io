@@ -1,54 +1,42 @@
 import Path from "node:path";
 import FileSystem from "node:fs";
-import Markdoc, { Tag } from "@markdoc/markdoc";
-import JSYAML, { Mark } from "js-yaml";
+import Markdoc, { type Tag } from "@markdoc/markdoc";
 import { Parser } from "htmlparser2";
 import { globSync } from "glob";
-import markdocConfig from "../markdoc-config.js";
-import {
-  default as frontmatterSchema,
-  Schema as Frontmatter,
-} from "../schemas/frontmatter.json.js";
-import { Schema as Variables } from "../schemas/variables.json.js";
-import { validateTypeUsingSchema } from "../validate-type-using-schema.js";
-import { Processor } from "../middleware/processor.js";
-import { transformPath } from "./transform-path.js";
-import { Token } from "markdown-it";
+import markdocConfig from "../markdoc-config.ts";
+import { readFrontmatter, type Variables } from "../document-data.ts";
+import type { Processor } from "../middleware/processor.ts";
+import { transformPath } from "./transform-path.ts";
+import Token from "markdown-it/lib/token.mjs";
 
-// TODO: Figure out different type to use instead of Token[]
 function transformNativeHtmlTagsIntoMarkdocHtmlTags(tokens: Token[]) {
-  const processedTokens = [];
+  const processedTokens: Token[] = [];
 
   const parser = new Parser({
     onopentag(name, attribs) {
-      processedTokens.push({
-        type: "tag_open",
-        nesting: 1,
-        meta: {
-          tag: "html-tag",
-          attributes: [
-            { type: "attribute", name: "name", value: name },
-            { type: "attribute", name: "attrs", value: attribs },
-          ],
-        },
-      });
+      const token = new Token("tag_open", "", 1);
+      token.meta = {
+        tag: "html-tag",
+        attributes: [
+          { type: "attribute", name: "name", value: name },
+          { type: "attribute", name: "attrs", value: attribs },
+        ],
+      };
+      processedTokens.push(token);
     },
 
     ontext(content) {
-      if (typeof content === "string" && content.trim().length > 0) {
-        processedTokens.push({
-          type: "text",
-          content,
-        });
+      if (content.trim()) {
+        const token = new Token("text", "", 0);
+        token.content = content;
+        processedTokens.push(token);
       }
     },
 
     onclosetag() {
-      processedTokens.push({
-        type: "tag_close",
-        nesting: -1,
-        meta: { tag: "html-tag" },
-      });
+      const token = new Token("tag_close", "", -1);
+      token.meta = { tag: "html-tag" };
+      processedTokens.push(token);
     },
   });
 
@@ -70,26 +58,27 @@ function transformNativeHtmlTagsIntoMarkdocHtmlTags(tokens: Token[]) {
   return processedTokens;
 }
 
-const parseMarkdocWithHtml = (content: string) => {
+function readTemplates(globs: Glob[], key: "name" | "base") {
+  const templates: Record<string, Markdoc.Node> = Object.create(null);
   const tokenizer = new Markdoc.Tokenizer({ html: true });
-  const tokens = tokenizer.tokenize(content);
-  const transformedTokens = transformNativeHtmlTagsIntoMarkdocHtmlTags(tokens);
-  const [node] = Markdoc.parse(transformedTokens).children;
-  return node;
-};
+
+  for (const { pattern, options } of globs) {
+    const directory = options.cwd?.toString() ?? "";
+    for (const file of globSync(pattern, options).map(String)) {
+      const path = Path.resolve(directory, file);
+      const tokens = tokenizer.tokenize(FileSystem.readFileSync(path, "utf8"));
+      const transformed = transformNativeHtmlTagsIntoMarkdocHtmlTags(tokens);
+      const [node] = Markdoc.parse(transformed).children;
+      if (node) templates[Path.parse(file)[key]] = node;
+    }
+  }
+  return templates;
+}
 
 const ensureDirectoryExists = (directory: string) => {
   if (directory.length > 0) {
     FileSystem.mkdirSync(directory, { recursive: true });
   }
-};
-
-const getFrontmatter = (node: Markdoc.Node): Frontmatter => {
-  const frontmatter = node.attributes.frontmatter || "";
-  return validateTypeUsingSchema<Frontmatter>(
-    JSYAML.load(frontmatter) || {},
-    frontmatterSchema,
-  );
 };
 
 const walkTag = async function* (
@@ -126,43 +115,8 @@ export const compileMarkdocDocuments = async ({
   defaultLayout: string;
   renderMiddleware: Processor<Tag>[];
 }) => {
-  const layouts: Record<string, Markdoc.Node> = {};
-  for await (const { pattern, options } of layoutGlobs) {
-    const sourceDirectory = options.cwd?.toString() || "";
-
-    await globSync(pattern, options)
-      .map(String)
-      .forEach(async (relativePath) => {
-        const sourcePath = Path.resolve(sourceDirectory, relativePath);
-
-        const content = FileSystem.readFileSync(sourcePath, {
-          encoding: "utf8",
-        });
-        const node = await parseMarkdocWithHtml(content);
-
-        const name = Path.parse(sourcePath).name;
-        layouts[name] = node;
-      });
-  }
-
-  const partials: Record<string, Markdoc.Node> = {};
-  for await (const { pattern, options } of partialGlobs) {
-    const sourceDirectory = options.cwd?.toString() || "";
-
-    await globSync(pattern, options)
-      .map(String)
-      .forEach(async (relativePath) => {
-        const sourcePath = Path.resolve(sourceDirectory, relativePath);
-
-        const content = FileSystem.readFileSync(sourcePath, {
-          encoding: "utf8",
-        });
-        const node = await parseMarkdocWithHtml(content);
-
-        const name = Path.parse(sourcePath).base;
-        partials[name] = node;
-      });
-  }
+  const layouts = readTemplates(layoutGlobs, "name");
+  const partials = readTemplates(partialGlobs, "base");
 
   for await (const { pattern, options } of sourceGlobs) {
     const sourceDirectory = options.cwd?.toString() || "";
@@ -184,7 +138,7 @@ export const compileMarkdocDocuments = async ({
       });
       const node = Markdoc.parse(content);
 
-      const frontmatter = getFrontmatter(node);
+      const frontmatter = readFrontmatter(node, relativePath);
 
       const variables: Variables = {
         frontmatter,
@@ -211,6 +165,9 @@ export const compileMarkdocDocuments = async ({
 
       const layout = frontmatter.layout || defaultLayout;
       const layoutNode = layouts[layout];
+      if (!layoutNode) {
+        throw new Error(`Unknown layout "${layout}" in ${relativePath}`);
+      }
 
       const layoutRenderableTreeNode = await Markdoc.transform(layoutNode, {
         ...markdocConfig,

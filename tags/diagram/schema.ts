@@ -1,12 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { default as Markdoc, Node, Config, Schema } from "@markdoc/markdoc";
+import Markdoc, { type Node, type Config, type Schema } from "@markdoc/markdoc";
 import * as mermaid from "@mermaid-js/mermaid-cli";
-import {
-  default as variablesSchema,
-  Schema as Variables,
-} from "../../schemas/variables.json.js";
-import { validateTypeUsingSchema } from "../../validate-type-using-schema.js";
+import { readVariables } from "../../document-data.ts";
 import slugify from "slugify";
 
 const generateSequenceDiagram = async (
@@ -58,10 +54,7 @@ const schema: Schema = {
     },
   },
   async transform(node: Node, config: Config) {
-    const variables = validateTypeUsingSchema<Variables>(
-      config.variables,
-      variablesSchema,
-    );
+    const variables = readVariables(config.variables);
 
     const attributes = node.transformAttributes(config);
     const content = [];
@@ -73,7 +66,7 @@ const schema: Schema = {
     }
 
     const destinationPath = await generateSequenceDiagram({
-      name: slugify(attributes.title, { lower: true }),
+      name: slugify.default(attributes.title, { lower: true }),
       content: content.join("\n"),
       dir: variables.destinationDirectory,
     });

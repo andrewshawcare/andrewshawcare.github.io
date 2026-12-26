@@ -35,6 +35,6 @@ test("Markdoc variables use the same frontmatter schema and require a filename",
     /\/frontmatter\/layout/,
   );
   const { filename, ...incomplete } = article;
-  assert.throws(() => readVariables(incomplete), /filename/);
-  assert.throws(() => readVariables({ ...article, typo: true }), /additional/);
+  assert.throws(() => readVariables(incomplete), /\/filename: is required/);
+  assert.throws(() => readVariables({ ...article, typo: true }), /\/typo: is not allowed/);
 });
